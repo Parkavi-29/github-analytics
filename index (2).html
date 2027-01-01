@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="GitScope — explore GitHub developer profiles, repositories, languages and activity.">
+<title>GitScope — GitHub Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#18233b;--text:#eef3ff;--muted:#9eacc6;--line:rgba(255,255,255,.1);--accent:#8ea2ff;--mint:#58dfc2;--red:#ff7b8b;--shadow:0 18px 55px rgba(0,0,0,.25)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,rgba(95,117,255,.16),transparent 28%),var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,92%);margin:auto}
+header{border-bottom:1px solid var(--line);background:rgba(11,16,32,.82);backdrop-filter:blur(15px);position:sticky;top:0;z-index:5}.nav{height:72px;display:flex;align-items:center;justify-content:space-between}.brand{font-size:1.3rem;font-weight:850;letter-spacing:.3px}.brand span{color:var(--mint)}.nav small{color:var(--muted)}
+.hero{padding:65px 0 35px}.eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:2px;font-size:.76rem;font-weight:800}.hero h1{font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.08;letter-spacing:-1.8px;margin:12px 0}.hero p{color:var(--muted);max-width:660px;margin:0}
+.searchbox{display:flex;gap:10px;margin-top:27px;max-width:700px}.searchbox input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;color:var(--text);font-size:1rem;outline:none}.searchbox input:focus{border-color:var(--accent)}button{border:0;border-radius:12px;padding:0 22px;background:var(--accent);color:#0c1430;font-weight:800;font-size:.95rem;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hint{color:var(--muted);font-size:.8rem;margin-top:9px}
+.status{margin:20px 0;color:var(--muted);min-height:24px}.error{color:var(--red)}
+.profile{display:none;background:linear-gradient(130deg,rgba(142,162,255,.12),rgba(88,223,194,.06));border:1px solid var(--line);border-radius:20px;padding:23px;margin:25px 0;box-shadow:var(--shadow)}.profile-main{display:flex;align-items:center;gap:18px}.avatar{width:88px;height:88px;border-radius:22px;border:2px solid rgba(255,255,255,.16)}.profile h2{margin:0;font-size:1.45rem}.profile .bio{color:var(--muted);margin:4px 0}.profile-links{display:flex;flex-wrap:wrap;gap:15px;color:var(--mint);font-size:.88rem;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:var(--shadow)}.stat small{color:var(--muted);display:block}.stat strong{font-size:1.8rem;display:block;margin-top:5px}.stat .icon{float:right;color:var(--mint);font-size:1.2rem}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;margin:16px 0}.panel h3{margin:0 0 15px;font-size:1.05rem}.panel-sub{color:var(--muted);font-size:.82rem;margin-top:-10px;margin-bottom:14px}.chart-wrap{height:260px;position:relative}.repo-list{display:grid;gap:12px}.repo{padding:15px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}.repo-head{display:flex;justify-content:space-between;gap:12px}.repo h4{margin:0;font-size:.98rem;color:var(--accent)}.repo p{margin:7px 0;color:var(--muted);font-size:.86rem}.repo-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.78rem}.language-list{display:grid;gap:12px}.lang-row{display:grid;grid-template-columns:105px 1fr 42px;gap:10px;align-items:center;font-size:.82rem}.bar{height:8px;border-radius:20px;background:#25314c;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--mint));border-radius:20px}
+.activity{display:grid;gap:10px}.event{border-left:2px solid var(--mint);padding:3px 0 4px 13px}.event strong{font-size:.88rem}.event small{display:block;color:var(--muted);margin-top:3px}.empty{color:var(--muted);font-size:.9rem;padding:10px 0}
+footer{padding:35px 0 45px;color:var(--muted);text-align:center;font-size:.82rem}footer a{color:var(--mint)}
+.hidden{display:none!important}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.hero{padding-top:45px}.profile-main{align-items:flex-start}.avatar{width:68px;height:68px}.stat strong{font-size:1.5rem}}
+@media(max-width:460px){.searchbox{flex-direction:column}.searchbox button{padding:14px}.profile{padding:16px}.stats{gap:9px}.stat{padding:15px}.lang-row{grid-template-columns:85px 1fr 36px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><a class="brand" href="#">Git<span>Scope</span></a><small>GitHub profile analytics</small></div></header>
+<main class="wrap">
+<section class="hero">
+ <div class="eyebrow">Developer insights, at a glance</div>
+ <h1>Explore any GitHub<br><span style="color:var(--accent)">developer profile.</span></h1>
+ <p>Discover repository performance, programming languages, stars, forks and recent public activity — all in one dashboard.</p>
+ <form class="searchbox" id="searchForm"><input id="username" aria-label="GitHub username" placeholder="Enter a GitHub username (e.g. octocat)" value="octocat" autocomplete="off"><button id="searchBtn">Analyze profile →</button></form>
+ <div class="hint">Uses GitHub's public API. No sign-in or access token required for public profiles.</div>
+ <div class="status" id="status" role="status">Loading example profile…</div>
+</section>
+<section id="dashboard" class="hidden">
+ <div class="profile" id="profile"></div>
+ <div class="stats">
+  <div class="stat"><span class="icon">▣</span><small>Public repositories</small><strong id="repoCount">—</strong></div>
+  <div class="stat"><span class="icon">☆</span><small>Total stars</small><strong id="starCount">—</strong></div>
+  <div class="stat"><span class="icon">⑂</span><small>Total forks</small><strong id="forkCount">—</strong></div>
+  <div class="stat"><span class="icon">◉</span><small>Followers</small><strong id="followerCount">—</strong></div>
+ </div>
+ <div class="grid">
+  <section class="panel"><h3>Language breakdown</h3><p class="panel-sub">Based on languages detected in your public repositories</p><div class="chart-wrap"><canvas id="languageChart"></canvas></div><div id="languageList" class="language-list"></div></section>
+  <section class="panel"><h3>Repository overview</h3><p class="panel-sub">Top repositories ranked by stars</p><div class="chart-wrap"><canvas id="repoChart"></canvas></div></section>
+ </div>
+ <div class="grid">
+  <section class="panel"><h3>Popular repositories</h3><div id="repos" class="repo-list"></div></section>
+  <section class="panel"><h3>Recent public activity</h3><p class="panel-sub">Latest public events returned by GitHub</p><div id="activity" class="activity"></div></section>
+ </div>
+</section>
+</main>
+<footer>Built with HTML, CSS, JavaScript and the <a href="https://docs.github.com/en/rest" target="_blank" rel="noopener">GitHub REST API</a>. Data is public and may be subject to API rate limits.</footer>
+<script>
+const API='https://api.github.com';
+let languageChart=null,repoChart=null;
+const $=id=>document.getElementById(id);
+const number=n=>new Intl.NumberFormat().format(n||0);
+function status(message,isError=false){$('status').textContent=message;$('status').className='status'+(isError?' error':'')}
+async function api(path){
+ const response=await fetch(API+path,{headers:{'Accept':'application/vnd.github+json'}});
+ if(!response.ok){let message=response.statusText;try{const data=await response.json();message=data.message||message}catch{};throw new Error(response.status===404?'GitHub username not found. Check the spelling.':response.status===403?'GitHub API rate limit reached. Please wait a minute and try again.':message)}
+ return response.json();
+}
+function escapeHTML(value=''){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function analyze(username){
+ username=username.trim().replace(/^@/,'');
+ if(!username){status('Please enter a GitHub username.',true);return}
+ $('searchBtn').disabled=true;$('dashboard').classList.add('hidden');status('Fetching profile, repositories and activity…');
+ try{
+  const [user,repos,events]=await Promise.all([
+   api('/users/'+encodeURIComponent(username)),
+   api('/users/'+encodeURIComponent(username)+'/repos?per_page=100&sort=updated'),
+   api('/users/'+encodeURIComponent(username)+'/events/public?per_page=30')
+  ]);
+  render(user,repos,events);$('dashboard').classList.remove('hidden');status('Showing public GitHub data for '+user.login+'.');
+ }catch(err){status(err.message,true)}finally{$('searchBtn').disabled=false}
+}
+function render(user,repos,events){
+ const stars=repos.reduce((sum,r)=>sum+r.stargazers_count,0),forks=repos.reduce((sum,r)=>sum+r.forks_count,0);
+ $('profile').style.display='block';
+ $('profile').innerHTML=`<div class="profile-main"><img class="avatar" src="${escapeHTML(user.avatar_url)}" alt="${escapeHTML(user.login)} avatar"><div><h2>${escapeHTML(user.name||user.login)} <span style="color:var(--muted);font-size:.9rem;font-weight:400">@${escapeHTML(user.login)}</span></h2><p class="bio">${escapeHTML(user.bio||'No public bio provided.')}</p><div class="profile-links">${user.location?`<span>⌖ ${escapeHTML(user.location)}</span>`:''}${user.blog?`<a href="${escapeHTML(user.blog.startsWith('http')?user.blog:'https://'+user.blog)}" target="_blank" rel="noopener">Website ↗</a>`:''}<a href="${escapeHTML(user.html_url)}" target="_blank" rel="noopener">GitHub profile ↗</a></div></div></div>`;
+ $('repoCount').textContent=number(user.public_repos);$('starCount').textContent=number(stars);$('forkCount').textContent=number(forks);$('followerCount').textContent=number(user.followers);
+ const sorted=[...repos].sort((a,b)=>b.stargazers_count-a.stargazers_count);
+ $('repos').innerHTML=sorted.slice(0,6).map(r=>`<article class="repo"><div class="repo-head"><h4><a href="${escapeHTML(r.html_url)}" target="_blank" rel="noopener">${escapeHTML(r.name)}</a></h4><span>☆ ${number(r.stargazers_count)}</span></div><p>${escapeHTML(r.description||'No description provided.')}</p><div class="repo-meta"><span>${escapeHTML(r.language||'Language not specified')}</span><span>⑂ ${number(r.forks_count)} forks</span><span>Updated ${new Date(r.updated_at).toLocaleDateString()}</span></div></article>`).join('')||'<div class="empty">No public repositories found.</div>';
+ const languages={};
+ await Promise.all(repos.slice(0,40).map(async r=>{try{const data=await api('/repos/'+encodeURIComponent(user.login)+'/'+encodeURIComponent(r.name)+'/languages');for(const [lang,bytes] of Object.entries(data))languages[lang]=(languages[lang]||0)+bytes}catch{}}));
+ const languageEntries=Object.entries(languages).sort((a,b)=>b[1]-a[1]).slice(0,8),total=languageEntries.reduce((s,x)=>s+x[1],0)||1;
+ $('languageList').innerHTML=languageEntries.map(([name,bytes])=>`<div class="lang-row"><span>${escapeHTML(name)}</span><div class="bar"><i style="width:${(bytes/total*100).toFixed(1)}%"></i></div><span>${(bytes/total*100).toFixed(1)}%</span></div>`).join('')||'<div class="empty">No language data available.</div>';
+ if(languageChart)languageChart.destroy();
+ languageChart=new Chart($('languageChart'),{type:'doughnut',data:{labels:languageEntries.map(x=>x[0]),datasets:[{data:languageEntries.map(x=>x[1]),backgroundColor:['#8ea2ff','#58dfc2','#f7bd67','#ff8295','#b99aff','#65b9ee','#d8e17a','#ed9bda'],borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#c5cee0',padding:14}}}}});
+ const top=sorted.slice(0,5);
+ if(repoChart)repoChart.destroy();
+ repoChart=new Chart($('repoChart'),{type:'bar',data:{labels:top.map(r=>r.name.length>15?r.name.slice(0,15)+'…':r.name),datasets:[{label:'Stars',data:top.map(r=>r.stargazers_count),backgroundColor:'#8ea2ff',borderRadius:7},{label:'Forks',data:top.map(r=>r.forks_count),backgroundColor:'#58dfc2',borderRadius:7}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c5cee0'}}},scales:{x:{ticks:{color:'#aebbd2'},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#aebbd2',precision:0},grid:{color:'rgba(255,255,255,.07)'}}}}});
+ $('activity').innerHTML=events.slice(0,10).map(e=>{const type=e.type.replace(/Event$/,'').replace(/([A-Z])/g,' $1').trim();const repo=e.repo?.name||'';const date=new Date(e.created_at).toLocaleString();return `<div class="event"><strong>${escapeHTML(type)}</strong><small>${escapeHTML(repo)} · ${escapeHTML(date)}</small></div>`}).join('')||'<div class="empty">No recent public activity returned.</div>';
+}
+$('searchForm').addEventListener('submit',e=>{e.preventDefault();analyze($('username').value)});
+analyze('octocat');
+</script>
+</body>
+</html>
